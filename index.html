@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Asistencia QR</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        /* Configuración General */
+        :root {
+            --primary-color: #2563eb;
+            --success-color: #22c55e;
+            --bg-color: #f8fafc;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Tarjeta Principal */
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #1e293b;
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: #64748b;
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+        }
+
+        /* Estilo del Lector */
+        #reader {
+            border: none !important;
+            border-radius: 1rem;
+            overflow: hidden;
+            background: #000;
+        }
+
+        /* Botones generados por la librería */
+        #reader button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        /* Mensajes de Resultado */
+        #resultado {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            display: none;
+            animation: slideUp 0.3s ease;
+        }
+
+        .msg-success {
+            background-color: #dcfce7;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+        }
+
+        .loading-dots:after {
+            content: ' .';
+            animation: dots 1s steps(5, end) infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: ' .'; }
+            40% { content: ' ..'; }
+            60% { content: ' ...'; }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(10px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Control de Asistencia "Huevo Rivera"</h1>
+        <p>Por favor, muestre su código QR frente a la cámara</p>
+    </div>
+
+    <div id="reader"></div>
+
+    <div id="resultado"></div>
+</div>
+
+<script>
+    // REEMPLAZA CON TU URL DE GOOGLE SHEETS
+    const URL_GOOGLE = "https://script.google.com/macros/s/AKfycbx5ugQB24aAHPHn3X34ty4fBipSQcu_Oy2BfOnh83ulBSvlwyLKFiOtqwBCl-AoinwV_w/exec"; 
+
+    const resultDiv = document.getElementById('resultado');
+
+    function onScanSuccess(decodedText) {
+        // Pausamos el escáner para evitar múltiples envíos
+        html5QrcodeScanner.clear();
+
+        // Feedback visual inmediato
+        resultDiv.style.display = 'block';
+        resultDiv.className = ''; 
+        resultDiv.style.backgroundColor = "#e2e8f0";
+        resultDiv.innerHTML = `<span class="loading-dots">Procesando registro</span>`;
+
+        // Enviar a Google Sheets
+        fetch(URL_GOOGLE, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: decodedText })
+        })
+        .then(() => {
+            resultDiv.className = 'msg-success';
+            resultDiv.innerHTML = `
+                <div style="font-size: 1.2rem;">✅ ¡Bienvenido!</div>
+                <div style="font-size: 0.9rem; margin-top:5px;">ID: <strong>${decodedText}</strong></div>
+            `;
+            
+            // Reiniciar automáticamente en 3 segundos
+            setTimeout(() => {
+                location.reload();
+            }, 3000);
+        })
+        .catch(err => {
+            alert("Error de red: " + err);
+            location.reload();
+        });
+    }
+
+    // Configuración del escáner
+    let html5QrcodeScanner = new Html5QrcodeScanner(
+        "reader", 
+        { 
+            fps: 15, 
+            qrbox: { width: 250, height: 250 },
+            aspectRatio: 1.0 
+        }
+    );
+    html5QrcodeScanner.render(onScanSuccess);
+</script>
+
+</body>
+</html>
